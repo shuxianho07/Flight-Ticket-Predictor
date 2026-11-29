@@ -128,3 +128,15 @@ docker run --rm -p 8080:8080 flightjournal
 To refresh the research after new DOT data is released, run the documented
 snapshot refresh and rerun the evaluation. No automatic retraining or
 sub-100 ms latency guarantee is implied by this workflow.
+
+## Booking window planner
+
+The homepage compares historical booking lead times from trips saved in the
+same browser. It pairs each completed comparable trip's median price in a
+future lead-time band with that same trip's median at today's lead-time band.
+Each comparison requires at least three distinct departure dates; the tool
+only highlights a later band if the median paired price is at least 5% lower
+and at least two thirds of those trips were cheaper in that band. Matching
+requires the same airport direction, cabin, currency and trip type, season
+within 60 calendar days, and round-trip length within two days. The result
+is not a forecast. Sample prices are fictional, marked, and never saved.
