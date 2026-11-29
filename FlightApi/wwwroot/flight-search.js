@@ -9,7 +9,8 @@
         return new Date(now.getTime()-now.getTimezoneOffset()*60_000).toISOString().slice(0,10);
     };
     const format=d=>new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(d));
-    const range=w=>w.start===w.end?format(w.start):format(w.start)+' – '+format(w.end);
+    const rangeFormat=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+    const range=w=>rangeFormat.formatRange(new Date(w.start),new Date(w.end));
     const rel=x=>Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:0}).format(Math.abs(x))+(x<0?' lower':x>0?' higher':' change');
     let last=null;
     const airports=[...by('window-airports').options].map(o=>({code:o.value,name:o.label}));
@@ -17,7 +18,7 @@
     function airport(value) {
         const raw=value.trim(), key=raw.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
         const found=airports.find(a=>a.name.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')===key);
-        return aliases[key] || found?.code || (/^[a-z]{3}$/i.test(raw)?raw.toUpperCase():'');
+        return (Object.hasOwn(aliases,key)?aliases[key]:null) || found?.code || (/^[a-z]{3}$/i.test(raw)?raw.toUpperCase():'');
     }
     const city=code=>airports.find(a=>a.code===code)?.name;
     function updateAirports() {
@@ -54,28 +55,50 @@
         const result=estimate(plan,trips);
         last=isSample?null:plan;
         by('window-scope').textContent=(isSample?'ILLUSTRATIVE SAMPLE · ':'')+plan.origin+' → '+plan.destination+' · '+format(plan.departure)+' · '+plan.cabin+' · '+plan.currency;
-        let title,description;
+        const publicData = !isSample && result.status === 'insufficient' ? window.flightPublicBooking.reference(plan) : null;
+        let title,description,dates='';
         if(result.status==='supported'){
-            title='Best supported window: '+range(result.winner);
-            description='In '+result.winner.sample+' matched past trips, fares in this window were a median '+rel(result.winner.change)+' than at the same booking lead time as today. '+result.winner.lower+' of '+result.winner.sample+' were cheaper. '+(isSample?'These are sample prices, not real fares.':'This is a historical pattern, not a guarantee.');
+            title='Best time to watch prices';
+            dates=range(result.winner);
+            description='In '+result.winner.sample+' similar past trips, fares were typically '+rel(result.winner.change)+' in this window. '+(isSample?'Sample prices only.':'That’s a historical pattern, not a guarantee.');
         }else if(result.status==='no-lower'){
-            title='No clearly cheaper later window found';
-            description='The available comparisons did not show a consistently lower later window. This does not rule out a future price drop.';
+            title='No clear reason to wait';
+            description='Your past fares didn’t show a consistently cheaper window before departure.';
         }else if(result.status==='close'){
-            title='Departure is within six days';
-            description='There is no later comparison window in this tool. Check actual fares for your dates.';
+            title='Check prices now';
+            description='Departure is less than a week away. There’s no later window to compare.';
         }else if(result.status==='range'){
-            title='Choose a departure within the next 365 days';
-            description='The booking-window comparison only covers the year before departure.';
+            title='Choose a date within the next year';
+            description='The tool compares booking windows up to 365 days before departure.';
+        }else if(publicData?.type==='market-window' && publicData.remaining){
+            title='Typical booking window';
+            dates=range(publicData.remaining);
+            description='This comes from a broad public benchmark, not a prediction for your flight.';
+        }else if(publicData?.type==='market-window'){
+            title='The typical booking window has passed';
+            description='Check current fares. The public benchmark does not show whether waiting will help.';
+        }else if(publicData?.type==='fare-context'){
+            title='Check prices now';
+            description='There’s a public price benchmark for this route, but no reliable timing estimate for your ticket.';
         }else{
-            title='No buy window for this trip yet';
-            description='There aren’t enough comparable fares saved here. Track this trip to start recording prices.';
+            title='No reliable buy date yet';
+            description='There isn’t enough fare history for this trip. Check current prices or track the trip to start recording them.';
         }
         by('window-results').dataset.status=result.status;
-        by('window-explain').hidden=result.status!=='insufficient';
+        by('window-explain').hidden=result.status!=='insufficient'||Boolean(publicData);
         by('window-explain').open=false;
         by('window-title').textContent=title;
+        by('window-dates').textContent=dates;
+        by('window-dates').hidden=!dates;
         by('window-description').textContent=description;
+        by('window-reference').hidden=!publicData;
+        if(publicData){
+            by('window-reference-scope').textContent='Public reference · '+publicData.scope;
+            by('window-reference-value').textContent=publicData.value || publicData.low+'–'+publicData.high+' days before departure';
+            by('window-reference-note').textContent=publicData.explanation;
+            const source=by('window-reference-source');source.href=publicData.url;source.textContent=publicData.name;
+        }
+        by('window-shop').href=window.flightPublicBooking.shoppingLink(plan);
         const cards=result.windows?.map(win=>{
             const a=document.createElement('div');a.className='flight-window'+(win===result.winner?' selected':'');
             const b=document.createElement('strong');b.textContent=win.lead[0]+'–'+win.lead[1]+' days before departure';
@@ -84,8 +107,10 @@
             a.append(b,c,d);return a;
         })??[];
         by('window-timing').replaceChildren(...cards);
-        by('window-save').hidden=isSample;
-        by('window-sample').hidden=isSample;
+        by('window-other').hidden=!cards.length;
+        by('window-other').open=false;
+        by('window-shop').hidden=isSample||result.status==='range';
+        by('window-save').hidden=isSample||result.status==='range';
         by('window-results').hidden=false;
         by('window-title').focus();
     }
@@ -115,7 +140,6 @@
         display(plan,saved());
     });
     by('window-try').addEventListener('click',sample);
-    by('window-sample').addEventListener('click',sample);
     by('window-save').addEventListener('click',()=>{
         if(!last)return;
         const tracker=by('trip-form');

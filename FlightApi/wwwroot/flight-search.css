@@ -68,3 +68,12 @@ body{margin:0;display:block;min-height:100vh;padding:clamp(12px,3vw,40px);backgr
   .flight-grid:has(#window-return:not([hidden])){grid-template-areas:"origin swap destination" "depart depart return";grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr)}
 }
 @media(max-width:460px){.flight-tail .flight-primary{margin-left:0}.flight-grid input[type=date]{font-size:14px}}
+
+.flight-window-dates{font-family:Lora,Georgia,serif;font-weight:650;font-size:clamp(1.85rem,4vw,2.65rem);line-height:1.17;color:var(--button-bg);margin:4px 0 9px}
+.flight-reference{border-left:3px solid #c08552;background:#f8eee5;margin:8px 0 13px;padding:10px 13px;border-radius:0 9px 9px 0;font-size:.87rem}
+.flight-reference p{margin:0 0 4px;color:var(--flight-sub)}
+.flight-reference strong{display:block;font-size:1.16rem;color:var(--button-bg);margin:0 0 5px}
+.flight-reference a,#window-other summary{color:#79513a;text-underline-offset:3px}
+#window-other{margin:0 0 12px;font-size:.88rem}
+#window-other summary{cursor:pointer}
+.flight-link{display:inline-flex;align-items:center;text-decoration:none}

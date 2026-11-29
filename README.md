@@ -140,3 +140,12 @@ and at least two thirds of those trips were cheaper in that band. Matching
 requires the same airport direction, cabin, currency and trip type, season
 within 60 calendar days, and round-trip length within two days. The result
 is not a forecast. Sample prices are fictional, marked, and never saved.
+
+For searches without personal fare history, the planner can show published
+Expedia aggregate economy booking windows for known Canadian/U.S. departure
+markets. The displayed date range is the portion of the published window
+still ahead. These reports pool routes and do not predict any specific fare.
+The Toronto Pearson–Shanghai Pudong CAD one-way business case instead shows
+Expedia Canada's published nonstop indicative fare range (checked November 29,
+2026), not a timing recommendation. The app never scrapes a provider or
+quotes real-time inventory; the current-fares link hands off to a web search.

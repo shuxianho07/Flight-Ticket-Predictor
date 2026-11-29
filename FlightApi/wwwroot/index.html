@@ -150,7 +150,7 @@
         <section class="flight-hero" id="search">
             <div class="flight-hero-copy">
                 <h1>When should you buy?</h1>
-                <p>Compare booking windows using fares you’ve logged.</p>
+                <p>See when to watch prices, using public benchmarks and your saved fares.</p>
             </div>
             <form id="window-form" class="flight-card">
                 <div class="flight-trip-types">
@@ -177,18 +177,25 @@
                     <label>Currency<select name="currency"><option>CAD</option><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>AUD</option><option>MXN</option><option>CNY</option><option>HKD</option><option>SGD</option><option>INR</option></select></label>
                     <button class="flight-primary" type="submit">Find my buy window</button>
                 </div>
-                <p class="flight-privacy">Saved fares only · No live search or booking</p>
+                <p class="flight-privacy">Public benchmarks and your saved fares · No live booking</p>
             </form>
         </section>
         <section class="flight-results" id="window-results" aria-labelledby="window-title" hidden>
             <p class="flight-eyebrow" id="window-scope"></p>
             <h2 id="window-title" tabindex="-1"></h2>
+            <p class="flight-window-dates" id="window-dates" hidden></p>
             <p id="window-description"></p>
             <details id="window-explain" hidden><summary>What counts as fare history?</summary><p>Three distinct past departures on the same route, in a similar season, with the same cabin, currency and trip type. For each trip, you need a fare around today’s booking lead time and another closer to departure.</p></details>
-            <div id="window-timing" class="flight-windows" aria-label="Booking windows compared"></div>
+            <details id="window-other" hidden><summary>Compare other dates</summary><div id="window-timing" class="flight-windows" aria-label="Booking windows compared"></div></details>
+            <div class="flight-reference" id="window-reference" hidden>
+                <p id="window-reference-scope"></p>
+                <strong id="window-reference-value"></strong>
+                <p id="window-reference-note"></p>
+                <a id="window-reference-source" target="_blank" rel="noopener noreferrer"></a>
+            </div>
             <div class="flight-result-actions">
-                <button id="window-save" class="flight-primary" type="button">Track this trip</button>
-                <button id="window-sample" class="flight-text-button" type="button">See a sample result</button>
+                <a id="window-shop" class="flight-primary flight-link" target="_blank" rel="noopener noreferrer">Check current fares</a>
+                <button id="window-save" class="flight-text-button" type="button">Track this trip</button>
             </div>
         </section>
         <section class="flight-quick" id="window-help" aria-label="Other fare tools">
@@ -336,6 +343,7 @@
     <script src="/journal.js" defer></script>
     <script src="/model-methods.js" defer></script>
     <script src="/booking-window.js" defer></script>
+    <script src="/public-booking.js" defer></script>
     <script src="/flight-search.js" defer></script>
 </body>
 </html>
