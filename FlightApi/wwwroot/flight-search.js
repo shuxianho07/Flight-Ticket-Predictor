@@ -12,6 +12,22 @@
     const range=w=>w.start===w.end?format(w.start):format(w.start)+' – '+format(w.end);
     const rel=x=>Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:0}).format(Math.abs(x))+(x<0?' lower':x>0?' higher':' change');
     let last=null;
+    const airports=[...by('window-airports').options].map(o=>({code:o.value,name:o.label}));
+    const aliases={toronto:'YYZ',montreal:'YUL',shanghai:'PVG',beijing:'PEK',nyc:'JFK','new york':'JFK',tokyo:'HND'};
+    function airport(value) {
+        const raw=value.trim(), key=raw.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
+        const found=airports.find(a=>a.name.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')===key);
+        return aliases[key] || found?.code || (/^[a-z]{3}$/i.test(raw)?raw.toUpperCase():'');
+    }
+    const city=code=>airports.find(a=>a.code===code)?.name;
+    function updateAirports() {
+        ['origin','destination'].forEach(k=>{
+            f(k).setCustomValidity('');
+            const code=airport(f(k).value);
+            by('window-'+k+'-city').textContent=city(code)||'City or airport code';
+        });
+    }
+
     function sync(){
         const round=f('kind').value==='round-trip';
         by('window-return').hidden=!round;
@@ -21,8 +37,8 @@
     }
     function getPlan(){
         return {
-            today:today(), origin:f('origin').value.toUpperCase().trim(),
-            destination:f('destination').value.toUpperCase().trim(),
+            today:today(), origin:airport(f('origin').value),
+            destination:airport(f('destination').value),
             departure:f('departure').value, kind:f('kind').value,
             returnDate:f('kind').value==='round-trip'?f('returnDate').value:null,
             cabin:f('cabin').value,currency:f('currency').value
@@ -37,7 +53,7 @@
     function display(plan,trips,isSample=false){
         const result=estimate(plan,trips);
         last=isSample?null:plan;
-        by('window-scope').textContent=(isSample?'ILLUSTRATIVE SAMPLE · ':'')+plan.origin+' → '+plan.destination+' · '+format(plan.departure);
+        by('window-scope').textContent=(isSample?'ILLUSTRATIVE SAMPLE · ':'')+plan.origin+' → '+plan.destination+' · '+format(plan.departure)+' · '+plan.cabin+' · '+plan.currency;
         let title,description;
         if(result.status==='supported'){
             title='Best supported window: '+range(result.winner);
@@ -52,9 +68,12 @@
             title='Choose a departure within the next 365 days';
             description='The booking-window comparison only covers the year before departure.';
         }else{
-            title='Not enough history to name a buy window';
-            description='Log fares as you shop and keep completed trips in your tracker. A comparison needs at least three past trips with the same direction, cabin, currency and trip type in a similar season, each with a quote both around today’s lead time and in a later window.';
+            title='No buy window for this trip yet';
+            description='There aren’t enough comparable fares saved here. Track this trip to start recording prices.';
         }
+        by('window-results').dataset.status=result.status;
+        by('window-explain').hidden=result.status!=='insufficient';
+        by('window-explain').open=false;
         by('window-title').textContent=title;
         by('window-description').textContent=description;
         const cards=result.windows?.map(win=>{
@@ -83,14 +102,15 @@
     f('departure').min=today();
     form.addEventListener('change',sync);
     sync();
-    by('window-swap').addEventListener('click',()=>{[f('origin').value,f('destination').value]=[f('destination').value,f('origin').value];});
-    const fix=()=>f('destination').setCustomValidity('');
-    ['origin','destination'].forEach(k=>f(k).addEventListener('input',fix));
+    by('window-swap').addEventListener('click',()=>{[f('origin').value,f('destination').value]=[f('destination').value,f('origin').value];updateAirports();});
+    ['origin','destination'].forEach(k=>f(k).addEventListener('input',updateAirports));
+    updateAirports();
     form.addEventListener('submit',e=>{
         e.preventDefault();
         sync();
         const plan=getPlan();
-        f('destination').setCustomValidity(plan.origin===plan.destination?'Choose two different airports.':'');
+        f('origin').setCustomValidity(plan.origin?'':'Enter a three-letter airport code or a city from the suggestions.');
+        f('destination').setCustomValidity(!plan.destination?'Enter a three-letter airport code or a city from the suggestions.':plan.origin===plan.destination?'Choose two different airports.':'');
         if(!form.reportValidity())return;
         display(plan,saved());
     });

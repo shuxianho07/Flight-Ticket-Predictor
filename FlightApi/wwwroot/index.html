@@ -149,9 +149,8 @@
         </header>
         <section class="flight-hero" id="search">
             <div class="flight-hero-copy">
-                <p class="flight-kicker">FLIGHT PRICE PLANNER</p>
                 <h1>When should you buy?</h1>
-                <p>Find the cheapest supported booking window before you fly, using comparable fares you recorded.</p>
+                <p>Compare booking windows using fares you’ve logged.</p>
             </div>
             <form id="window-form" class="flight-card">
                 <div class="flight-trip-types">
@@ -159,10 +158,10 @@
                     <label><input type="radio" name="kind" value="round-trip"> Round trip</label>
                 </div>
                 <div class="flight-grid">
-                    <label>From<input id="window-origin" name="origin" list="window-airports" placeholder="Airport code, e.g. YYZ" required maxlength="3" pattern="[A-Za-z]{3}" autocomplete="off"></label>
+                    <label class="flight-origin">From<input id="window-origin" name="origin" list="window-airports" placeholder="e.g. YYZ" required maxlength="64" autocomplete="off"><small id="window-origin-city" aria-hidden="true">City or airport code</small></label>
                     <button class="flight-swap" type="button" id="window-swap" aria-label="Swap departure and destination">⇄</button>
-                    <label>To<input id="window-destination" name="destination" list="window-airports" placeholder="Airport code, e.g. YVR" required maxlength="3" pattern="[A-Za-z]{3}" autocomplete="off"></label>
-                    <label>Depart<input name="departure" type="date" required></label>
+                    <label class="flight-destination">To<input id="window-destination" name="destination" list="window-airports" placeholder="e.g. PVG" required maxlength="64" autocomplete="off"><small id="window-destination-city" aria-hidden="true">City or airport code</small></label>
+                    <label class="flight-depart">Depart<input name="departure" type="date" required></label>
                     <label id="window-return" hidden>Return<input name="returnDate" type="date" disabled></label>
                 </div>
                 <datalist id="window-airports">
@@ -178,17 +177,18 @@
                     <label>Currency<select name="currency"><option>CAD</option><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>AUD</option><option>MXN</option><option>CNY</option><option>HKD</option><option>SGD</option><option>INR</option></select></label>
                     <button class="flight-primary" type="submit">Find my buy window</button>
                 </div>
-                <p class="flight-privacy">Uses your saved fare history only. No live inventory, price alerts or bookings.</p>
+                <p class="flight-privacy">Saved fares only · No live search or booking</p>
             </form>
         </section>
         <section class="flight-results" id="window-results" aria-labelledby="window-title" hidden>
             <p class="flight-eyebrow" id="window-scope"></p>
             <h2 id="window-title" tabindex="-1"></h2>
             <p id="window-description"></p>
+            <details id="window-explain" hidden><summary>What counts as fare history?</summary><p>Three distinct past departures on the same route, in a similar season, with the same cabin, currency and trip type. For each trip, you need a fare around today’s booking lead time and another closer to departure.</p></details>
             <div id="window-timing" class="flight-windows" aria-label="Booking windows compared"></div>
             <div class="flight-result-actions">
-                <button id="window-save" class="flight-secondary" type="button">Open trip tracker</button>
-                <button id="window-sample" class="flight-secondary" type="button">Try a sample</button>
+                <button id="window-save" class="flight-primary" type="button">Track this trip</button>
+                <button id="window-sample" class="flight-text-button" type="button">See a sample result</button>
             </div>
         </section>
         <section class="flight-quick" id="window-help" aria-label="Other fare tools">

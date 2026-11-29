@@ -25,7 +25,7 @@ set('origin','YYZ');set('destination','YVR');
 const today = f.elements.departure.min;
 set('departure',iso(date(today)+75));
 f.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
-assert.match(el('window-title').textContent,/Not enough history/);
+assert.match(el('window-title').textContent,/No buy window/);
 el('window-save').click();
 assert.equal(el('trip-form').elements.origin.value,'YYZ');
 assert.equal(el('trip-form').elements.destination.value,'YVR');

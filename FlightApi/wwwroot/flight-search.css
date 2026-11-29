@@ -29,3 +29,42 @@ body{margin:0;display:block;min-height:100vh;padding:clamp(12px,3vw,40px);backgr
 
 .journal-container{border:0}.flight-nav a:focus-visible,.flight-card :is(input,button,select):focus-visible,.flight-secondary:focus-visible{outline:2px solid #8d4d24;outline-offset:3px}
 @media(max-width:650px){.flight-grid label:has(input[type=date]){grid-column:1/-1}.flight-grid input[type=date]{padding-inline:11px}}
+
+/* Keep the itinerary in one compact row at tablet/desktop widths. */
+.flight-hero{padding:clamp(14px,3vw,29px);border-radius:20px}
+.flight-hero-copy{margin-bottom:14px}
+.flight-hero h1{font-size:clamp(1.85rem,4vw,2.8rem);margin-bottom:5px}
+.flight-hero-copy p:last-child{font-size:.94rem}
+.flight-card{padding:clamp(12px,2.3vw,20px)}
+.flight-grid,.flight-grid:has(#window-return[hidden]){
+  grid-template-areas:"origin swap destination depart";
+  grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr) minmax(124px,.85fr);
+  align-items:start;gap:8px;margin:11px 0 9px
+}
+.flight-grid:has(#window-return:not([hidden])){
+  grid-template-areas:"origin swap destination depart return";
+  grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr) minmax(122px,.8fr) minmax(122px,.8fr)
+}
+.flight-origin{grid-area:origin}.flight-destination{grid-area:destination}
+.flight-grid label.flight-depart{grid-area:depart;grid-column:auto}
+.flight-grid label#window-return{grid-area:return;grid-column:auto}
+.flight-grid small{color:var(--flight-sub);font-weight:500;font-size:.71rem;overflow-wrap:anywhere}
+.flight-swap{grid-area:swap;align-self:start;margin-top:23px;min-height:38px;padding:4px 0;font-size:1.14rem}
+.flight-grid input,.flight-tail select{min-height:38px;padding:7px 8px;background:var(--card-bg)}
+.flight-tail{justify-content:flex-start}
+.flight-tail .flight-primary{margin-left:auto}
+.flight-privacy{font-size:.78rem;margin-top:8px}
+.flight-trip-types input{accent-color:var(--button-bg)}
+.flight-results{padding-block:15px}
+.flight-results h2{font-size:clamp(1.32rem,2.9vw,1.8rem)}
+.flight-results #window-description{max-width:62ch;margin:0 0 12px;color:var(--flight-sub);font-size:.92rem}
+#window-explain{margin:0 0 12px;color:var(--flight-sub);font-size:.84rem}
+#window-explain summary{cursor:pointer;text-underline-offset:3px;text-decoration:underline}
+#window-explain p{max-width:70ch;margin:5px 0 0}
+.flight-result-actions{gap:12px}
+.flight-text-button{background:transparent;border:0;color:#79513a;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit;padding:8px 3px}
+@media(max-width:650px){
+  .flight-grid,.flight-grid:has(#window-return[hidden]){grid-template-areas:"origin swap destination" "depart depart depart";grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr)}
+  .flight-grid:has(#window-return:not([hidden])){grid-template-areas:"origin swap destination" "depart depart return";grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr)}
+}
+@media(max-width:460px){.flight-tail .flight-primary{margin-left:0}.flight-grid input[type=date]{font-size:14px}}
