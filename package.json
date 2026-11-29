@@ -1,0 +1,11 @@
+{
+  "name": "flightjournal",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "build": "node scripts/build-vercel.mjs",
+    "test:vercel": "node --test scripts/test-vercel.mjs"
+  },
+  "dependencies": { "onnxruntime-node": "1.23.2" }
+}

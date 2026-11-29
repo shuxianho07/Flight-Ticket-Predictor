@@ -78,3 +78,29 @@ you log or view your own quotes; it does not send notifications or watch fares.
 To smoke-test the served tracker, install `jsdom@26` in a temporary Node
 environment, expose it through `NODE_PATH`, then run
 `node scripts/smoke_journal.cjs [base-url]` (Node 22+).
+
+## Buy/Wait guidance on any route
+
+Use **Buy/Wait with my own quotes** to compare a current quote to the median of
+at least three earlier comparable quotes. For a saved trip, an optional target
+takes priority; otherwise the median uses the most recently added quote from
+each of at least three dates before the current quote. Buy means at or below
+the reference; Wait means above it, not that prices are expected to fall.
+No data goes to a server for these decisions. Only the separate Toronto–Cancún
+demo runs a trained model.
+
+## Deploy on Vercel
+
+Import this repository as **Other** with its root directory left at the
+repository root. The included Vercel configuration copies the existing web UI
+to `dist` and runs the benchmark and legacy ONNX endpoints on Node.js 22.
+No API keys, database, or paid data feed are required. Use a preview before
+promoting to production. In the preview, verify a JFK–LAX fare check, the
+Toronto–Cancún demo, and that a sample trip stays in the same browser after
+refresh. This does not replace the original .NET local server.
+
+```sh
+npm ci
+npm run build
+npm run test:vercel
+```

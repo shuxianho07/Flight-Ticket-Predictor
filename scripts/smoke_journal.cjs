@@ -6,7 +6,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5005';
 const key = 'flightjournal.trips.v1';
 
 async function run() {
-    const [markup, script] = await Promise.all(['/', '/journal.js'].map(async path => {
+    const [markup, guidance, script] = await Promise.all(['/', '/fare-guidance.js', '/journal.js'].map(async path => {
         const res = await fetch(new URL(path, base));
         assert(res.ok, `${path} was not served`);
         return res.text();
@@ -28,6 +28,7 @@ async function run() {
             downloads.push({ filename: this.download, blob: pendingBlob });
         };
         w.fetch = () => { throw Error('Journal must not use the network'); };
+        w.eval(guidance);
         w.eval(script);
         const get = id => w.document.getElementById(id);
         function set(form, values) {
@@ -76,7 +77,9 @@ async function run() {
         app.submit('quote-form', { date: day, amount: '550', note: 'Early quote' });
         assert.match(app.text('trip-summary'), /Latest:.*420\.00.*Lowest logged:.*420\.00/);
         assert.match(app.text('trip-summary'), /130\.00 lower.*meets your target/);
+        assert.match(app.text('trip-guidance'), /^BUY/);
         app.submit('target-form', { target: '399' });
+        assert.match(app.text('trip-guidance'), /^WAIT/);
         assert.match(app.text('trip-summary'), /above your target/);
         app.get('quote-csv').click();
         assert.match(await app.downloads[0].blob.text(), /"CAD","420\.00","Airline, ""bag included"""/);
@@ -109,6 +112,14 @@ async function run() {
         await migrated.loadBackup('{bad json');
         assert.match(migrated.text('journal-status'), /not a valid FlightJournal backup/);
         assert.equal(migrated.get('saved-trip').options.length, 2);
+        const median = open();
+        median.submit('trip-form', { ...first, target: '' });
+        median.submit('quote-form', {date: '2025-10-01', amount: '500'});
+        median.submit('quote-form', {date: '2025-10-02', amount: '550'});
+        median.submit('quote-form', {date: '2025-10-03', amount: '600'});
+        assert.match(median.text('trip-guidance'), /three earlier dates/);
+        median.submit('quote-form', {date: '2025-10-04', amount: '525'});
+        assert.match(median.text('trip-guidance'), /^BUY:.*3 earlier quote dates/);
         const damaged = open('{unreadable-data');
         assert.match(damaged.text('journal-storage-note'), /session-only/);
         damaged.submit('trip-form', first);

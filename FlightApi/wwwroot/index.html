@@ -145,7 +145,7 @@
         <header class="header">
             <h1>FlightJournal</h1>
             <p>Check fares and keep a record of what you find.</p>
-            <nav aria-label="FlightJournal tools"><a href="#journal">Track a trip</a> · <a href="#fareForm">Check a fare</a></nav>
+            <nav aria-label="FlightJournal tools"><a href="#journal">Track a trip</a> · <a href="#fareForm">U.S. fare history</a> · <a href="#personal" id="any-route-link">Buy/Wait for any route</a></nav>
         </header>
 
         <form id="fareForm">
@@ -205,14 +205,14 @@
         </section>
 
         <details id="personal">
-            <summary>Compare my own quotes (any route)</summary>
-            <p class="mode-note">Use previous quotes for the same direction, dates, cabin, currency, and baggage terms. This compares your quotes only. Nothing is uploaded or saved, and this is not a forecast.</p>
+            <summary>Buy/Wait with my own quotes (any route)</summary>
+            <p class="mode-note">Use previous quotes for the same direction, dates, cabin, currency, and baggage terms. With three comparable earlier quotes, the rule suggests Buy at or below their median and Wait above it. Wait means keep comparing if you can, not that prices will fall. Nothing is uploaded or saved.</p>
             <form id="personalForm">
                 <label class="label-text" for="personalPrice">New quote (your currency)</label>
                 <input id="personalPrice" class="cozy-input" type="number" min="0.01" max="100000" step="0.01" required>
                 <label class="label-text" for="pastQuotes">Previous quotes (one amount per line)</label>
                 <textarea id="pastQuotes" class="cozy-input" rows="4" maxlength="1600" placeholder="420&#10;395&#10;445" required></textarea>
-                <button class="btn-check" type="submit">Compare my quotes</button>
+                <button class="btn-check" type="submit">Check Buy/Wait</button>
                 <p id="personalResult" role="status"></p>
             </form>
         </details>
@@ -241,6 +241,7 @@
                 <h3 id="trip-title"></h3>
                 <p id="trip-details" class="mode-note"></p>
                 <p id="trip-summary"></p>
+                <p id="trip-guidance" role="status"></p>
                 <form id="target-form" class="journal-grid">
                     <label>Target fare<input name="target" type="number" min="0.01" max="10000000" step="0.01" placeholder="Leave blank to clear"></label>
                     <button class="journal-button" type="submit">Update target</button>
@@ -271,6 +272,7 @@
             </details>
         </section>
     </main>
+    <script src="/fare-guidance.js" defer></script>
     <script src="/fare-check.js" defer></script>
     <script src="/journal.js" defer></script>
 </body>
