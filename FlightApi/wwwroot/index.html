@@ -217,6 +217,14 @@
             </form>
         </details>
 
+        <details id="methods">
+            <summary>Model, data, and validation</summary>
+            <p class="mode-note"><strong>Original ML demo:</strong> Python/scikit-learn Random Forest classifier exported to ONNX and served by the original C#/.NET 8 REST API. The Vercel version runs the same ONNX model in Node.js. The example uses synthetic scenarios and is not a live forecast.</p>
+            <p class="mode-note"><strong>Multi-route research:</strong> A separate Python Random Forest regressor estimates published U.S. airport-pair quarterly averages, not individual ticket prices. It was tested on a later quarter against simply using the last published quarter.</p>
+            <p id="model-evaluation" class="mode-note" role="status">Loading validation results…</p>
+            <p class="mode-note"><a href="https://github.com/shuxianho07/Flight-Ticket-Predictor/pull/3/files">Reproduce the evaluation</a> · <a href="https://github.com/shuxianho07/Flight-Ticket-Predictor">See the C# API and deployment code</a></p>
+        </details>
+
         <section id="journal" class="journal-section" aria-labelledby="journal-heading">
             <h2 id="journal-heading">Trip tracker</h2>
             <p class="mode-note">Save trips, log comparable fares, and see whether the latest quote meets your target. No live price feed or background alerts. Records are stored in this browser only.</p>
@@ -275,5 +283,6 @@
     <script src="/fare-guidance.js" defer></script>
     <script src="/fare-check.js" defer></script>
     <script src="/journal.js" defer></script>
+    <script src="/model-methods.js" defer></script>
 </body>
 </html>

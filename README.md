@@ -104,3 +104,27 @@ npm ci
 npm run build
 npm run test:vercel
 ```
+
+## Reproduce the project methods
+
+- **Model and serving:** The original Toronto–Cancún classifier is trained in
+  Python/scikit-learn, exported as ONNX, and served by the C#/.NET 8 REST API.
+  Vercel uses the same ONNX artifact with Node.js. The checked-in classifier
+  uses illustrative and hand-labeled scenarios, not 200,000 real ticket records.
+- **Evaluation:** `research/evaluate_quarterly_fares.py` is a separate seeded
+  Random Forest regression experiment on observed U.S. airport-pair quarterly
+  means. It uses the preceding two quarters as features and holds out the latest
+  quarter, comparing MAE and RMSE against the previous-quarter fare. The
+  browser shows the measured result and does not serve this regressor as a
+  ticket forecast. All quotes entered in the tracker remain local.
+
+```sh
+python -m pip install -r research/requirements.txt
+python research/evaluate_quarterly_fares.py
+docker build -t flightjournal .
+docker run --rm -p 8080:8080 flightjournal
+```
+
+To refresh the research after new DOT data is released, run the documented
+snapshot refresh and rerun the evaluation. No automatic retraining or
+sub-100 ms latency guarantee is implied by this workflow.
