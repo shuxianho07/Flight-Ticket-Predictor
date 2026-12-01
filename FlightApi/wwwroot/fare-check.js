@@ -185,6 +185,7 @@ getJson('/api/routes').then(items => {
     filterRoutes();
 }).catch(() => { byId('error').textContent = 'Could not load routes. Refresh the page to retry.'; });
 
+byId('any-route-link').addEventListener('click', () => { byId('personal').open = true; });
 const personalForm = byId('personalForm');
 const personalResult = byId('personalResult');
 const amount = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -198,10 +199,10 @@ personalForm.addEventListener('submit', event => {
         personalResult.textContent = 'Enter 3 to 100 previous amounts, one per line, without symbols or separators (e.g. 420.50).';
         return;
     }
-    values.sort((a, b) => a - b);
-    const mid = Math.floor(values.length / 2);
-    const median = values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
-    const diff = Math.round((byId('personalPrice').valueAsNumber - median) * 100) / 100;
+    const current = byId('personalPrice').valueAsNumber;
+    const guidance = window.flightFareGuidance.evaluate(current, values);
+    if (!guidance) return;
+    const diff = Math.round((current - guidance.reference) * 100) / 100;
     const comparison = diff ? `${amount.format(Math.abs(diff))} ${diff > 0 ? 'above' : 'below'} the median` : 'At the median';
-    personalResult.textContent = `${comparison} of ${amount.format(median)} from ${values.length} previous quotes in your currency.`;
+    personalResult.textContent = `${guidance.decision}: ${comparison} of ${amount.format(guidance.reference)} from ${guidance.count} previous quotes in your currency. This is a price comparison, not a forecast.`;
 });

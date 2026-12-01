@@ -139,15 +139,71 @@
         #history { width: 100%; border-collapse: collapse; margin: 1em 0; }
         #history th, #history td { text-align: left; border-bottom: 1px solid #eae0d5; padding: 0.45em; }
     </style>
+    <link rel="stylesheet" href="/flight-search.css">
 </head>
 <body>
     <main class="journal-container">
-        <header class="header">
-            <h1>FlightJournal</h1>
-            <p>Check fares and keep a record of what you find.</p>
-            <nav aria-label="FlightJournal tools"><a href="#journal">Track a trip</a> · <a href="#fareForm">Check a fare</a></nav>
+        <header class="flight-nav">
+            <a class="flight-brand" href="#search">FlightJournal</a>
+            <nav aria-label="FlightJournal tools"><a href="#search">When to buy</a><a href="#journal">My trips</a><a href="#benchmarks">Fare history</a></nav>
         </header>
-
+        <section class="flight-hero" id="search">
+            <div class="flight-hero-copy">
+                <h1>When should you buy?</h1>
+                <p>See when to watch prices, using public benchmarks and your saved fares.</p>
+            </div>
+            <form id="window-form" class="flight-card">
+                <div class="flight-trip-types">
+                    <label><input type="radio" name="kind" value="one-way" checked> One way</label>
+                    <label><input type="radio" name="kind" value="round-trip"> Round trip</label>
+                </div>
+                <div class="flight-grid">
+                    <label class="flight-origin">From<input id="window-origin" name="origin" list="window-airports" placeholder="e.g. YYZ" required maxlength="64" autocomplete="off"><small id="window-origin-city" aria-hidden="true">City or airport code</small></label>
+                    <button class="flight-swap" type="button" id="window-swap" aria-label="Swap departure and destination">⇄</button>
+                    <label class="flight-destination">To<input id="window-destination" name="destination" list="window-airports" placeholder="e.g. PVG" required maxlength="64" autocomplete="off"><small id="window-destination-city" aria-hidden="true">City or airport code</small></label>
+                    <label class="flight-depart">Depart<input name="departure" type="date" required></label>
+                    <label id="window-return" hidden>Return<input name="returnDate" type="date" disabled></label>
+                </div>
+                <datalist id="window-airports">
+                    <option value="YYZ" label="Toronto Pearson"><option value="YVR" label="Vancouver"><option value="YUL" label="Montréal">
+                    <option value="JFK" label="New York"><option value="LAX" label="Los Angeles"><option value="SFO" label="San Francisco">
+                    <option value="SEA" label="Seattle"><option value="BOS" label="Boston"><option value="ORD" label="Chicago">
+                    <option value="MIA" label="Miami"><option value="CUN" label="Cancún"><option value="LHR" label="London">
+                    <option value="HND" label="Tokyo Haneda"><option value="NRT" label="Tokyo Narita"><option value="PVG" label="Shanghai Pudong">
+                    <option value="PEK" label="Beijing Capital"><option value="HKG" label="Hong Kong"><option value="SIN" label="Singapore">
+                </datalist>
+                <div class="flight-tail">
+                    <label>Cabin<select name="cabin"><option>Economy</option><option>Premium economy</option><option>Business</option><option>First</option></select></label>
+                    <label>Currency<select name="currency"><option>CAD</option><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>AUD</option><option>MXN</option><option>CNY</option><option>HKD</option><option>SGD</option><option>INR</option></select></label>
+                    <button class="flight-primary" type="submit">Find my buy window</button>
+                </div>
+                <p class="flight-privacy">Public benchmarks and your saved fares · No live booking</p>
+            </form>
+        </section>
+        <section class="flight-results" id="window-results" aria-labelledby="window-title" hidden>
+            <p class="flight-eyebrow" id="window-scope"></p>
+            <h2 id="window-title" tabindex="-1"></h2>
+            <p class="flight-window-dates" id="window-dates" hidden></p>
+            <p id="window-description"></p>
+            <details id="window-explain" hidden><summary>What counts as fare history?</summary><p>Three distinct past departures on the same route, in a similar season, with the same cabin, currency and trip type. For each trip, you need a fare around today’s booking lead time and another closer to departure.</p></details>
+            <details id="window-other" hidden><summary>Compare other dates</summary><div id="window-timing" class="flight-windows" aria-label="Booking windows compared"></div></details>
+            <div class="flight-reference" id="window-reference" hidden>
+                <p id="window-reference-scope"></p>
+                <strong id="window-reference-value"></strong>
+                <p id="window-reference-note"></p>
+                <a id="window-reference-source" target="_blank" rel="noopener noreferrer"></a>
+            </div>
+            <div class="flight-result-actions">
+                <a id="window-shop" class="flight-primary flight-link" target="_blank" rel="noopener noreferrer">Check current fares</a>
+                <button id="window-save" class="flight-text-button" type="button">Track this trip</button>
+            </div>
+        </section>
+        <section class="flight-quick" id="window-help" aria-label="Other fare tools">
+            <button id="window-try" class="flight-secondary" type="button">See how it works with sample prices</button>
+            <p>Just checking a price? <a href="#personal" id="any-route-link">Compare your quotes</a> or browse published U.S. averages below.</p>
+        </section>
+        <details class="flight-panel" id="benchmarks">
+            <summary>U.S. fare history &amp; original ONNX demo</summary>
         <form id="fareForm">
             <div class="input-group">
                 <label class="label-text" for="routeFilter">Search U.S. cities or airport codes</label>
@@ -204,17 +260,27 @@
             </div>
         </section>
 
-        <details id="personal">
-            <summary>Compare my own quotes (any route)</summary>
-            <p class="mode-note">Use previous quotes for the same direction, dates, cabin, currency, and baggage terms. This compares your quotes only. Nothing is uploaded or saved, and this is not a forecast.</p>
+        </details>
+
+        <details class="flight-panel" id="personal">
+            <summary>Buy/Wait with my own quotes (any route)</summary>
+            <p class="mode-note">Use previous quotes for the same direction, dates, cabin, currency, and baggage terms. With three comparable earlier quotes, the rule suggests Buy at or below their median and Wait above it. Wait means keep comparing if you can, not that prices will fall. Nothing is uploaded or saved.</p>
             <form id="personalForm">
                 <label class="label-text" for="personalPrice">New quote (your currency)</label>
                 <input id="personalPrice" class="cozy-input" type="number" min="0.01" max="100000" step="0.01" required>
                 <label class="label-text" for="pastQuotes">Previous quotes (one amount per line)</label>
                 <textarea id="pastQuotes" class="cozy-input" rows="4" maxlength="1600" placeholder="420&#10;395&#10;445" required></textarea>
-                <button class="btn-check" type="submit">Compare my quotes</button>
+                <button class="btn-check" type="submit">Check Buy/Wait</button>
                 <p id="personalResult" role="status"></p>
             </form>
+        </details>
+
+        <details class="flight-panel" id="methods">
+            <summary>Model, data, and validation</summary>
+            <p class="mode-note"><strong>Original ML demo:</strong> Python/scikit-learn Random Forest classifier exported to ONNX and served by the original C#/.NET 8 REST API. The Vercel version runs the same ONNX model in Node.js. The example uses synthetic scenarios and is not a live forecast.</p>
+            <p class="mode-note"><strong>Multi-route research:</strong> A separate Python Random Forest regressor estimates published U.S. airport-pair quarterly averages, not individual ticket prices. It was tested on a later quarter against simply using the last published quarter.</p>
+            <p id="model-evaluation" class="mode-note" role="status">Loading validation results…</p>
+            <p class="mode-note"><a href="https://github.com/shuxianho07/Flight-Ticket-Predictor/pull/3/files">Reproduce the evaluation</a> · <a href="https://github.com/shuxianho07/Flight-Ticket-Predictor">See the C# API and deployment code</a></p>
         </details>
 
         <section id="journal" class="journal-section" aria-labelledby="journal-heading">
@@ -241,6 +307,7 @@
                 <h3 id="trip-title"></h3>
                 <p id="trip-details" class="mode-note"></p>
                 <p id="trip-summary"></p>
+                <p id="trip-guidance" role="status"></p>
                 <form id="target-form" class="journal-grid">
                     <label>Target fare<input name="target" type="number" min="0.01" max="10000000" step="0.01" placeholder="Leave blank to clear"></label>
                     <button class="journal-button" type="submit">Update target</button>
@@ -271,7 +338,12 @@
             </details>
         </section>
     </main>
+    <script src="/fare-guidance.js" defer></script>
     <script src="/fare-check.js" defer></script>
     <script src="/journal.js" defer></script>
+    <script src="/model-methods.js" defer></script>
+    <script src="/booking-window.js" defer></script>
+    <script src="/public-booking.js" defer></script>
+    <script src="/flight-search.js" defer></script>
 </body>
 </html>

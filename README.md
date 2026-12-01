@@ -78,3 +78,74 @@ you log or view your own quotes; it does not send notifications or watch fares.
 To smoke-test the served tracker, install `jsdom@26` in a temporary Node
 environment, expose it through `NODE_PATH`, then run
 `node scripts/smoke_journal.cjs [base-url]` (Node 22+).
+
+## Buy/Wait guidance on any route
+
+Use **Buy/Wait with my own quotes** to compare a current quote to the median of
+at least three earlier comparable quotes. For a saved trip, an optional target
+takes priority; otherwise the median uses the most recently added quote from
+each of at least three dates before the current quote. Buy means at or below
+the reference; Wait means above it, not that prices are expected to fall.
+No data goes to a server for these decisions. Only the separate Toronto–Cancún
+demo runs a trained model.
+
+## Deploy on Vercel
+
+Import this repository as **Other** with its root directory left at the
+repository root. The included Vercel configuration copies the existing web UI
+to `dist` and runs the benchmark and legacy ONNX endpoints on Node.js 22.
+No API keys, database, or paid data feed are required. Use a preview before
+promoting to production. In the preview, verify a JFK–LAX fare check, the
+Toronto–Cancún demo, and that a sample trip stays in the same browser after
+refresh. This does not replace the original .NET local server.
+
+```sh
+npm ci
+npm run build
+npm run test:vercel
+```
+
+## Reproduce the project methods
+
+- **Model and serving:** The original Toronto–Cancún classifier is trained in
+  Python/scikit-learn, exported as ONNX, and served by the C#/.NET 8 REST API.
+  Vercel uses the same ONNX artifact with Node.js. The checked-in classifier
+  uses illustrative and hand-labeled scenarios, not 200,000 real ticket records.
+- **Evaluation:** `research/evaluate_quarterly_fares.py` is a separate seeded
+  Random Forest regression experiment on observed U.S. airport-pair quarterly
+  means. It uses the preceding two quarters as features and holds out the latest
+  quarter, comparing MAE and RMSE against the previous-quarter fare. The
+  browser shows the measured result and does not serve this regressor as a
+  ticket forecast. All quotes entered in the tracker remain local.
+
+```sh
+python -m pip install -r research/requirements.txt
+python research/evaluate_quarterly_fares.py
+docker build -t flightjournal .
+docker run --rm -p 8080:8080 flightjournal
+```
+
+To refresh the research after new DOT data is released, run the documented
+snapshot refresh and rerun the evaluation. No automatic retraining or
+sub-100 ms latency guarantee is implied by this workflow.
+
+## Booking window planner
+
+The homepage compares historical booking lead times from trips saved in the
+same browser. It pairs each completed comparable trip's median price in a
+future lead-time band with that same trip's median at today's lead-time band.
+Each comparison requires at least three distinct departure dates; the tool
+only highlights a later band if the median paired price is at least 5% lower
+and at least two thirds of those trips were cheaper in that band. Matching
+requires the same airport direction, cabin, currency and trip type, season
+within 60 calendar days, and round-trip length within two days. The result
+is not a forecast. Sample prices are fictional, marked, and never saved.
+
+For searches without personal fare history, the planner can show published
+Expedia aggregate economy booking windows for known Canadian/U.S. departure
+markets. The displayed date range is the portion of the published window
+still ahead. These reports pool routes and do not predict any specific fare.
+The Toronto Pearson–Shanghai Pudong CAD one-way business case instead shows
+Expedia Canada's published nonstop indicative fare range (checked November 29,
+2026), not a timing recommendation. The app never scrapes a provider or
+quotes real-time inventory; the current-fares link hands off to a web search.

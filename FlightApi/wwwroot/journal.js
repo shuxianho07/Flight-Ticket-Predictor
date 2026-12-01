@@ -158,6 +158,16 @@
             if (latest) summary += latest.amount <= trip.target ? ' Latest quote meets your target.' : ' Latest quote is above your target.';
         }
         get('trip-summary').textContent = summary;
+        const priorDays = new Map();
+        for (const q of quotes) {
+            if (latest && q.date < latest.date && !priorDays.has(q.date)) priorDays.set(q.date, q.amount);
+        }
+        const hint = latest && window.flightFareGuidance.evaluate(latest.amount, [...priorDays.values()], trip.target);
+        get('trip-guidance').textContent = trip.departure < today() ? 'Departure has passed. No Buy/Wait suggestion.' :
+            !latest ? 'Log a quote to see Buy/Wait guidance.' :
+            !hint ? 'Set a target fare or log comparable quotes on three earlier dates to see Buy/Wait guidance.' :
+            `${hint.decision}: the latest logged quote is ${latest.amount <= hint.reference ? 'at or below' : 'above'} ${hint.basis === 'target'
+                ? 'your target' : `the median from ${hint.count} earlier quote dates`} (${fmt(hint.reference)}). Check the live fare before booking. This is not a forecast.`;
         get('quote-history').hidden = !quotes.length;
         get('quote-rows').replaceChildren(...quotes.map(q => {
             const row = document.createElement('tr');

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/predict",
+      "destination": "/api/predict"
+    }
+  ],
+  "functions": {
+    "api/routes.js": {
+      "includeFiles": "FlightApi/Data/*.json.gz"
+    },
+    "api/benchmark.js": {
+      "includeFiles": "FlightApi/Data/*.json.gz"
+    },
+    "api/predict.js": {
+      "includeFiles": "{FlightApi/flight_model.onnx,node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**}"
+    }
+  },
+  "installCommand": "ONNXRUNTIME_NODE_INSTALL=skip npm ci"
+}

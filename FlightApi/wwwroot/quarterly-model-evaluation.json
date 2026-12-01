@@ -1,0 +1,18 @@
+{
+  "target": "Next published U.S. airport-pair quarterly mean fare in USD",
+  "trainingQuarters": [
+    "2025-Q3",
+    "2025-Q4"
+  ],
+  "holdoutQuarter": "2026-Q1",
+  "trainingMarketQuarters": 3594,
+  "holdoutMarketQuarters": 1869,
+  "previousQuarterBaseline": {
+    "maeUsd": 25.68,
+    "rmseUsd": 48.07
+  },
+  "randomForest": {
+    "maeUsd": 28.28,
+    "rmseUsd": 49.6
+  }
+}
