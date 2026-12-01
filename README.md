@@ -18,7 +18,7 @@ calibrated probability, and the reference chart is illustrative.
 
 ## Run
 
-With the .NET 8 SDK installed:
+With the .NET 10 LTS SDK installed:
 
 ```sh
 dotnet run --project FlightApi --no-launch-profile --urls http://127.0.0.1:5005
