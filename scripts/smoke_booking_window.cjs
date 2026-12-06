@@ -5,7 +5,7 @@ const files='FlightApi/wwwroot/';
 const d=new JSDOM(fs.readFileSync(files+'index.html','utf8'),{runScripts:'outside-only',url:'https://flightjournal.example/'});
 const w=d.window, el=id=>w.document.getElementById(id), f=el('window-form'), set=(k,v)=>{f.elements.namedItem(k).value=v;};
 w.HTMLElement.prototype.scrollIntoView=()=>{};
-for(const js of ['fare-guidance.js','journal.js','booking-window.js','public-booking.js','flight-search.js'])w.eval(fs.readFileSync(files+js,'utf8'));
+for(const js of ['fare-guidance.js','public-booking.js','journal.js','booking-window.js','flight-search.js'])w.eval(fs.readFileSync(files+js,'utf8'));
 const {estimate,iso,date}=w.flightBookingWindow;
 const plan={today:'2026-11-29',departure:'2027-02-12',origin:'YYZ',destination:'YVR',kind:'one-way',cabin:'Economy',currency:'CAD'};
 const dep=date(plan.departure);
@@ -128,5 +128,55 @@ assert.equal(add.hidden,false);
 submit(f);
 assert.equal(el('window-comparison').hidden,true);
 assert.match(el('window-scope').textContent,/YYZ → YVR/);
+
+// Capture a real-time call, then advance the browser's calendar to log a follow-up.
+const targetForm = el('target-form');
+targetForm.elements.target.value = '80000';
+submit(targetForm);
+quote.elements.amount.value = '83000';
+submit(quote);
+assert.match(el('outcome-rows').textContent,/WAIT · target JPY\s*80,000/);
+assert.match(el('outcome-rows').textContent,/Check on/);
+assert.match(el('daily-check-progress').textContent,/2 of 2/);
+assert.equal(el('daily-check-next').hidden,true);
+targetForm.elements.target.value = '95000';
+submit(targetForm);
+assert.match(el('trip-guidance').textContent,/^BUY/);
+assert.match(el('outcome-rows').textContent,/WAIT · target JPY\s*80,000/);
+
+const NativeDate = w.Date;
+const tomorrow = iso(date(today) + 1);
+const tomorrowNoon = new NativeDate(tomorrow + 'T12:00:00').getTime();
+w.Date = class extends NativeDate {
+    constructor(...args) { super(...(args.length ? args : [tomorrowNoon])); }
+    static now() { return tomorrowNoon; }
+};
+w.dispatchEvent(new w.Event('focus'));
+assert.match(el('daily-check-progress').textContent,/0 of 2/);
+el('daily-check-next').click();
+assert.equal(w.document.activeElement,quote.elements.amount);
+assert.equal(quote.elements.date.value,tomorrow);
+assert.ok(el('daily-check-shop').href.includes('YYZ+to+YVR'));
+quote.elements.amount.value = '55000';
+submit(quote);
+el('daily-check-next').click();
+assert.ok(el('daily-check-shop').href.includes('YYZ+to+PVG'));
+assert.ok(el('daily-check-shop').href.includes('prices+in+JPY'));
+quote.elements.amount.value = '82000';
+submit(quote);
+quote.elements.amount.value = '85000';
+submit(quote);
+assert.match(el('outcome-summary').textContent,/fell after 1 of 1/);
+assert.match(el('outcome-rows').textContent,/82,000.*1,000 lower/);
+quote.elements.date.value = today;
+quote.elements.amount.value = '10000';
+submit(quote);
+assert.match(el('outcome-summary').textContent,/fell after 1 of 1/);
+assert.match(el('outcome-rows').textContent,/WAIT · target JPY\s*80,000/);
+const backupKey = 'flightjournal.trips.v1';
+w.dispatchEvent(new w.StorageEvent('storage',{key:backupKey}));
+assert.match(el('outcome-rows').textContent,/82,000.*1,000 lower/);
+assert.match(el('daily-check-progress').textContent,/2 of 2/);
+w.Date = NativeDate;
 w.close();
-console.log('PASS: booking windows, destination comparisons, exact-itinerary quotes and tracker handoff.');
+console.log('PASS: booking windows, destination comparisons, tracker handoff and daily fare outcomes.');

@@ -81,6 +81,21 @@ environment, expose it through `NODE_PATH`, then run
 
 ## Buy/Wait guidance on any route
 
+The tracker lists upcoming trips that still need a fare check today. Open the
+fare search for the selected itinerary and record the total for one traveler
+with the same flight and fare terms. This is a manual daily check.
+
+Under **Did waiting pay off?**, the tracker pairs the last quote entered on its
+observation day with the first on-time quote the following calendar day, for
+the same saved trip. It saves the reference used at entry, so later target
+edits leave previous calls intact. The WAIT count includes paired calls only.
+An equal fare counts as no saving. The history shows pending and missed
+follow-ups separately. Backfilled and legacy quotes can supply earlier prices
+for the median. Only checks recorded on their observation day can be scored.
+All calls and outcomes stay in the browser and travel with JSON backups.
+
+Run the date-pairing checks with `node --test scripts/test-daily-outcomes.cjs`.
+
 Use **Buy/Wait with my own quotes** to compare a current quote to the median of
 at least three earlier comparable quotes. For a saved trip, an optional target
 takes priority; otherwise the median uses the most recently added quote from

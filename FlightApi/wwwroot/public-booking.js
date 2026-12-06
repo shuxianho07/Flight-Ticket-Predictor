@@ -40,6 +40,7 @@
         if(!plan.origin||!plan.destination)return 'https://www.google.com/travel/flights';
         const words=[plan.kind==='round-trip'?'round trip':'one way',plan.cabin,'flights',plan.origin,'to',plan.destination,'departing',plan.departure];
         if(plan.returnDate)words.push('returning',plan.returnDate);
+        if(plan.currency)words.push('prices in',plan.currency);
         const url=new URL('https://www.google.com/search');
         url.searchParams.set('q',words.join(' '));
         return url.href;
