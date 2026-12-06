@@ -45,16 +45,8 @@
             cabin:f('cabin').value,currency:f('currency').value
         };
     }
-    function saved(){
-        try{
-            const data=JSON.parse(localStorage.getItem('flightjournal.trips.v1'));
-            return data?.version===1&&Array.isArray(data.trips)?data.trips:[];
-        }catch{return [];}
-    }
-    function display(plan,trips,isSample=false){
+    function summarize(plan,trips,isSample=false){
         const result=estimate(plan,trips);
-        last=isSample?null:plan;
-        by('window-scope').textContent=(isSample?'ILLUSTRATIVE SAMPLE · ':'')+plan.origin+' → '+plan.destination+' · '+format(plan.departure)+' · '+plan.cabin+' · '+plan.currency;
         const publicData = !isSample && result.status === 'insufficient' ? window.flightPublicBooking.reference(plan) : null;
         let title,description,dates='';
         if(result.status==='supported'){
@@ -84,6 +76,12 @@
             title='No reliable buy date yet';
             description='There isn’t enough fare history for this trip. Check current prices or track the trip to start recording them.';
         }
+        return {plan,result,publicData,title,description,dates,isSample};
+    }
+    function showDetails({plan,result,publicData,title,description,dates,isSample}, focus=true){
+        last=isSample?null:plan;
+        const travelDates=format(plan.departure)+(plan.returnDate?' – '+format(plan.returnDate):'');
+        by('window-scope').textContent=(isSample?'ILLUSTRATIVE SAMPLE · ':'')+plan.origin+' → '+plan.destination+' · '+travelDates+' · '+plan.cabin+' · '+plan.currency;
         by('window-results').dataset.status=result.status;
         by('window-explain').hidden=result.status!=='insufficient'||Boolean(publicData);
         by('window-explain').open=false;
@@ -112,8 +110,106 @@
         by('window-shop').hidden=isSample||result.status==='range';
         by('window-save').hidden=isSample||result.status==='range';
         by('window-results').hidden=false;
-        by('window-title').focus();
+        if(focus)by('window-title').focus();
     }
+
+    const alternatives = by('window-alternatives');
+    const addDestination = by('window-add');
+    const extraInputs = () => Array.from(alternatives.querySelectorAll('input'));
+    let displayedPlans = [];
+
+    function clearResults() {
+        by('window-comparison').hidden = true;
+        by('window-results').hidden = true;
+        displayedPlans = [];
+        last = null;
+    }
+
+    function updateChoices() {
+        const extras = extraInputs();
+        for (const input of [f('origin'), f('destination'), ...extras]) {
+            input.setCustomValidity('');
+        }
+        addDestination.hidden = extras.length >= 2;
+        form.querySelector('[type="submit"]').textContent = extras.length ? 'Compare destinations' : 'Find my buy window';
+        clearResults();
+    }
+
+    addDestination.addEventListener('click', () => {
+        const row = by('window-alternative').content.firstElementChild.cloneNode(true);
+        alternatives.append(row);
+        updateChoices();
+        row.querySelector('input').focus();
+        row.querySelector('button').addEventListener('click', () => {
+            row.remove();
+            updateChoices();
+            addDestination.focus();
+        });
+    });
+
+    function compare(summaries, selectedIndex, focusHeading) {
+        const { plan } = summaries[0];
+        const days = format(plan.departure) + (plan.returnDate ? ' – ' + format(plan.returnDate) : ' · One way');
+        by('window-comparison-trip').textContent = ['From ' + plan.origin, days, plan.cabin, plan.currency].join(' · ');
+        const options = by('window-comparison-options');
+        const focusedIndex = Array.from(options.querySelectorAll('button')).indexOf(document.activeElement);
+        const cards = summaries.map((summary, index) => {
+            const { plan, dates, title, result, publicData } = summary;
+            const card = document.createElement('article');
+            card.className = 'flight-comparison-option';
+            const heading = document.createElement('h3');
+            const name = city(plan.destination);
+            heading.textContent = name ? name + ' (' + plan.destination + ')' : plan.destination;
+            const timing = document.createElement('strong');
+            timing.textContent = dates || title;
+            const evidence = document.createElement('small');
+            if (result.winner) {
+                evidence.textContent = result.winner.sample + ' comparable past departures';
+            } else if (publicData) {
+                evidence.textContent = publicData.scope + (publicData.type === 'market-window' ? ' benchmark' : ' · ' + publicData.value);
+            } else if (result.status === 'no-lower') {
+                evidence.textContent = 'Based on your past fares';
+            }
+            const quote = document.createElement('p');
+            const latest = window.flightJournal.latestQuote(plan);
+            quote.textContent = latest ? 'Saved quote: ' + latest.fare + ' · ' + format(latest.date) : 'No saved quote for this itinerary';
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'flight-text-button';
+            button.textContent = 'View details';
+            button.setAttribute('aria-label', 'View details for ' + heading.textContent);
+            button.setAttribute('aria-pressed', String(index === selectedIndex));
+            button.addEventListener('click', () => {
+                for (const choice of options.querySelectorAll('button')) {
+                    choice.setAttribute('aria-pressed', String(choice === button));
+                }
+                showDetails(summary);
+            });
+            card.append(heading, timing);
+            if (evidence.textContent) card.append(evidence);
+            card.append(quote, button);
+            return card;
+        });
+        options.replaceChildren(...cards);
+        by('window-comparison').hidden = false;
+        showDetails(summaries[selectedIndex], false);
+        if (focusHeading) by('window-comparison-title').focus();
+        else if (focusedIndex >= 0) cards[focusedIndex].querySelector('button').focus({ preventScroll: true });
+    }
+
+    function renderPlans(focusHeading) {
+        const trips = window.flightJournal.listTrips();
+        const summaries = displayedPlans.map(plan => summarize(plan, trips));
+        if (summaries.length === 1) {
+            showDetails(summaries[0], focusHeading);
+        } else {
+            const selectedIndex = Math.max(0, displayedPlans.indexOf(last));
+            compare(summaries, selectedIndex, focusHeading);
+        }
+    }
+    window.addEventListener('flightjournalchange', () => {
+        if (displayedPlans.length) renderPlans(false);
+    });
     function sample(){
         const current=date(today()), depart=current+75;
         const plan={today:iso(current),departure:iso(depart),origin:'YYZ',destination:'YVR',kind:'one-way',returnDate:null,cabin:'Economy',currency:'CAD'};
@@ -122,26 +218,40 @@
             const dep=depart-365*(i+1), leads=[75,51,37,24,12,4];
             return {...plan,departure:iso(dep),quotes:prices.map((n,j)=>({date:iso(dep-leads[j]),amount:n*100}))};
         });
-        display(plan,trips,true);
+        clearResults();
+        showDetails(summarize(plan,trips,true));
     }
     f('departure').min=today();
-    form.addEventListener('change',sync);
+    form.addEventListener('change',()=>{sync();updateChoices();});
+    form.addEventListener('input',updateChoices);
     sync();
-    by('window-swap').addEventListener('click',()=>{[f('origin').value,f('destination').value]=[f('destination').value,f('origin').value];updateAirports();});
+    by('window-swap').addEventListener('click',()=>{[f('origin').value,f('destination').value]=[f('destination').value,f('origin').value];updateAirports();updateChoices();});
     ['origin','destination'].forEach(k=>f(k).addEventListener('input',updateAirports));
     updateAirports();
     form.addEventListener('submit',e=>{
         e.preventDefault();
         sync();
         const plan=getPlan();
-        f('origin').setCustomValidity(plan.origin?'':'Enter a three-letter airport code or a city from the suggestions.');
-        f('destination').setCustomValidity(!plan.destination?'Enter a three-letter airport code or a city from the suggestions.':plan.origin===plan.destination?'Choose two different airports.':'');
+        const airportHint='Enter a three-letter airport code or a city from the suggestions.';
+        f('origin').setCustomValidity(plan.origin?'':airportHint);
+        const destinations=new Set();
+        for(const input of [f('destination'),...extraInputs()]){
+            const code=airport(input.value);
+            let error='';
+            if(!code)error=airportHint;
+            else if(code===plan.origin)error='Choose a destination different from your origin.';
+            else if(destinations.has(code))error='This destination is already in the comparison.';
+            input.setCustomValidity(error);
+            destinations.add(code);
+        }
         if(!form.reportValidity())return;
-        display(plan,saved());
+        clearResults();
+        displayedPlans = Array.from(destinations, destination => ({ ...plan, destination }));
+        renderPlans(true);
     });
     by('window-try').addEventListener('click',sample);
     by('window-save').addEventListener('click',()=>{
-        if(!last)return;
+        if(!last || window.flightJournal.selectItinerary(last))return;
         const tracker=by('trip-form');
         for(const k of ['kind','origin','destination','departure','cabin','currency']){
             const input=field(tracker,k);input.value=last[k];input.dispatchEvent(new Event('change',{bubbles:true}));

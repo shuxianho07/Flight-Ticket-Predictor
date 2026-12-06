@@ -111,6 +111,7 @@
                 storageWarning('Could not save to this browser. Download a backup before leaving.');
             }
         }
+        window.dispatchEvent(new Event('flightjournalchange'));
     }
     const active = () => trips.find(t => t.id === selection);
     function update(trip, changes) {
@@ -307,9 +308,28 @@
             quoteForm.reset();
             render();
             status('Trip list refreshed from this browser.');
+            window.dispatchEvent(new Event('flightjournalchange'));
         }
     });
 
+    const findItinerary = plan => trips.find(trip => identity(trip) === identity(plan));
+    window.flightJournal = Object.freeze({
+        listTrips: () => trips.slice(),
+        latestQuote(plan) {
+            const trip = findItinerary(plan);
+            const quote = trip && ordered(trip.quotes).find(item => item.date <= plan.today);
+            return quote ? { date: quote.date, fare: money(quote.amount, trip.currency) } : null;
+        },
+        selectItinerary(plan) {
+            const trip = findItinerary(plan);
+            if (!trip) return false;
+            select.value = trip.id;
+            select.dispatchEvent(new Event('change'));
+            get('journal').scrollIntoView({ block: 'start' });
+            select.focus({ preventScroll: true });
+            return true;
+        }
+    });
     load();
     tripFields();
     render();

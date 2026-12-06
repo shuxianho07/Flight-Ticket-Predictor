@@ -131,6 +131,12 @@ sub-100 ms latency guarantee is implied by this workflow.
 
 ## Booking window planner
 
+Choose **Add a destination** to compare up to three alternatives from the
+same origin on the same dates. Each card shows its booking window and
+evidence, plus the latest quote you logged for that exact itinerary, if
+available. The date beside the fare is the observation date you entered. Select **View
+details** to inspect a route, check current fares, or open it in the tracker.
+
 The homepage compares historical booking lead times from trips saved in the
 same browser. It pairs each completed comparable trip's median price in a
 future lead-time band with that same trip's median at today's lead-time band.
