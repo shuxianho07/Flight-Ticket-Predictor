@@ -164,6 +164,14 @@
                     <label class="flight-depart">Depart<input name="departure" type="date" required></label>
                     <label id="window-return" hidden>Return<input name="returnDate" type="date" disabled></label>
                 </div>
+                <div id="window-alternatives" class="flight-alternatives"></div>
+                <template id="window-alternative">
+                    <div class="flight-alternative">
+                        <label>Compare with<input name="alternative" list="window-airports" placeholder="City or airport code" required maxlength="64" autocomplete="off"></label>
+                        <button class="flight-text-button" type="button">Remove</button>
+                    </div>
+                </template>
+                <button class="flight-text-button" type="button" id="window-add">+ Add a destination</button>
                 <datalist id="window-airports">
                     <option value="YYZ" label="Toronto Pearson"><option value="YVR" label="Vancouver"><option value="YUL" label="Montréal">
                     <option value="JFK" label="New York"><option value="LAX" label="Los Angeles"><option value="SFO" label="San Francisco">
@@ -179,6 +187,11 @@
                 </div>
                 <p class="flight-privacy">Public benchmarks and your saved fares · No live booking</p>
             </form>
+        </section>
+        <section class="flight-results" id="window-comparison" aria-labelledby="window-comparison-title" hidden>
+            <h2 id="window-comparison-title" tabindex="-1">Compare destinations</h2>
+            <p class="mode-note" id="window-comparison-trip"></p>
+            <div id="window-comparison-options" class="flight-comparison-options"></div>
         </section>
         <section class="flight-results" id="window-results" aria-labelledby="window-title" hidden>
             <p class="flight-eyebrow" id="window-scope"></p>
