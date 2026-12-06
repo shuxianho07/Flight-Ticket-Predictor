@@ -300,6 +300,10 @@
             <h2 id="journal-heading">Trip tracker</h2>
             <p class="mode-note">Save trips, log comparable fares, and see whether the latest quote meets your target. No live price feed or background alerts. Records are stored in this browser only.</p>
             <p id="journal-storage-note" role="status" hidden></p>
+            <div id="daily-check" hidden>
+                <p id="daily-check-progress"></p>
+                <button id="daily-check-next" class="journal-button" type="button">Log next fare</button>
+            </div>
             <details id="trip-editor">
                 <summary>Add a trip</summary>
                 <form id="trip-form" class="journal-grid">
@@ -321,6 +325,19 @@
                 <p id="trip-details" class="mode-note"></p>
                 <p id="trip-summary"></p>
                 <p id="trip-guidance" role="status"></p>
+                <a id="daily-check-shop" class="flight-link flight-text-button" target="_blank" rel="noopener noreferrer">Check current fares for this trip</a>
+                <details id="daily-outcomes">
+                    <summary>Did waiting pay off?</summary>
+                    <p id="outcome-summary"></p>
+                    <p class="mode-note">Each call uses your target or earlier median at entry. We compare your last check of the day with your first check the following calendar day. Keep the flight, baggage and fare terms the same.</p>
+                    <div id="outcome-history" class="journal-history" hidden>
+                        <table>
+                            <caption>Buy/Wait calls for this trip</caption>
+                            <thead><tr><th scope="col">Quote date</th><th scope="col">Call and reference</th><th scope="col">Fare that day</th><th scope="col">Next day’s fare</th></tr></thead>
+                            <tbody id="outcome-rows"></tbody>
+                        </table>
+                    </div>
+                </details>
                 <form id="target-form" class="journal-grid">
                     <label>Target fare<input name="target" type="number" min="0.01" max="10000000" step="0.01" placeholder="Leave blank to clear"></label>
                     <button class="journal-button" type="submit">Update target</button>
@@ -353,10 +370,10 @@
     </main>
     <script src="/fare-guidance.js" defer></script>
     <script src="/fare-check.js" defer></script>
+    <script src="/public-booking.js" defer></script>
     <script src="/journal.js" defer></script>
     <script src="/model-methods.js" defer></script>
     <script src="/booking-window.js" defer></script>
-    <script src="/public-booking.js" defer></script>
     <script src="/flight-search.js" defer></script>
 </body>
 </html>

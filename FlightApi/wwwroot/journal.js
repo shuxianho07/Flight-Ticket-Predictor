@@ -59,7 +59,19 @@
             ask(fareValid(amount, currency), 'Invalid quote fare.');
             ask(typeof note === 'string' && note.length <= 100, 'Invalid quote note.');
             quoteIds.add(id);
-            return { id, date, amount, note };
+            const clean = { id, date, amount, note };
+            if (quote.loggedOn !== undefined) {
+                ask(isoDate(quote.loggedOn) && quote.loggedOn >= date, 'Invalid quote entry date.');
+                clean.loggedOn = quote.loggedOn;
+            }
+            if (quote.call !== undefined) {
+                const { basis, reference } = quote.call ?? {};
+                ask(clean.loggedOn === date && date < departure && ['target', 'median'].includes(basis)
+                    && typeof reference === 'number' && reference >= 1 && reference <= maxAmount * scale(currency)
+                    && Number.isSafeInteger(basis === 'median' ? reference * 2 : reference), 'Invalid saved Buy/Wait call.');
+                clean.call = { basis, reference };
+            }
+            return clean;
         });
         return { id, origin, destination, departure, kind, returnDate, cabin, currency, target, quotes: cleanQuotes };
     }
@@ -118,7 +130,53 @@
         save(trips.map(t => t.id === trip.id ? cleanTrip({ ...t, ...changes }) : t));
         render();
     }
+    function dailyQueue(day) {
+        const upcoming = trips.filter(trip => trip.departure >= day);
+        const due = upcoming.filter(trip => !trip.quotes.some(q => q.date === day && q.loggedOn === day));
+        due.sort((a, b) => a.departure.localeCompare(b.departure));
+        return { total: upcoming.length, due };
+    }
+    function renderQueue(day) {
+        const { total, due } = dailyQueue(day);
+        get('daily-check').hidden = !total;
+        get('daily-check-progress').textContent = `You checked ${total - due.length} of ${total} upcoming ${total === 1 ? 'itinerary' : 'itineraries'} today.`;
+        const next = get('daily-check-next');
+        next.hidden = !due.length;
+        if (due.length) next.textContent = `Log fare for ${route(due[0])} · ${due[0].departure}`;
+    }
+    function renderOutcomes(trip, day, fmt) {
+        const rows = window.flightFareGuidance.dailyOutcomes(trip.quotes, trip.departure, day);
+        const waits = rows.filter(row => row.decision === 'WAIT');
+        const paired = waits.filter(row => row.status === 'paired');
+        const cheaper = paired.filter(row => row.nextAmount < row.amount).length;
+        let summary = paired.length
+            ? `The fare fell after ${cheaper} of ${paired.length} checked WAIT ${paired.length === 1 ? 'call' : 'calls'}.`
+            : 'No WAIT call has a next-day quote yet.';
+        const missed = waits.filter(row => row.status === 'missed').length;
+        const pending = waits.length - paired.length - missed;
+        if (missed || pending) summary += ` Follow-up checks: ${pending} pending, ${missed} missed.`;
+        get('outcome-summary').textContent = summary;
+        get('outcome-history').hidden = !rows.length;
+        get('outcome-rows').replaceChildren(...rows.map(outcome => {
+            const row = document.createElement('tr');
+            row.insertCell().textContent = outcome.date;
+            row.insertCell().textContent = `${outcome.decision} · ${outcome.basis} ${fmt(outcome.reference)}`;
+            row.insertCell().textContent = fmt(outcome.amount);
+            const followUp = row.insertCell();
+            if (outcome.status === 'paired') {
+                const change = outcome.nextAmount - outcome.amount;
+                const movement = change === 0 ? 'same fare' : fmt(Math.abs(change)) + (change < 0 ? ' lower' : ' higher');
+                followUp.textContent = `${fmt(outcome.nextAmount)} (${movement})`;
+            } else {
+                followUp.textContent = outcome.status === 'pending' ? 'Check on ' + outcome.due : 'No quote on ' + outcome.due;
+            }
+            return row;
+        }));
+    }
+    let renderedDay;
     function render() {
+        renderedDay = today();
+        renderQueue(renderedDay);
         if (!active()) selection = trips[0]?.id ?? null;
         const trip = active();
         select.replaceChildren(...trips.map(t => new Option(
@@ -143,13 +201,14 @@
         quoteDate.value = quoteDate.max;
 
         const quotes = ordered(trip.quotes);
-        const latest = quotes[0];
+        const observed = quotes.filter(quote => quote.date <= renderedDay);
+        const latest = observed[0];
         let summary = 'No quotes logged.';
         if (latest) {
-            const lowest = Math.min(...quotes.map(q => q.amount));
-            summary = `Latest: ${fmt(latest.amount)} on ${latest.date}. Lowest logged: ${fmt(lowest)} (${quotes.length} ${quotes.length === 1 ? 'quote' : 'quotes'}).`;
-            if (quotes.length > 1) {
-                const delta = latest.amount - quotes[1].amount;
+            const lowest = Math.min(...observed.map(q => q.amount));
+            summary = `Latest: ${fmt(latest.amount)} on ${latest.date}. Lowest logged: ${fmt(lowest)} (${observed.length} ${observed.length === 1 ? 'quote' : 'quotes'}).`;
+            if (observed.length > 1) {
+                const delta = latest.amount - observed[1].amount;
                 summary += delta ? ` ${fmt(Math.abs(delta))} ${delta > 0 ? 'higher' : 'lower'} than the previous quote.`
                     : ' Unchanged from the previous quote.';
             }
@@ -159,16 +218,16 @@
             if (latest) summary += latest.amount <= trip.target ? ' Latest quote meets your target.' : ' Latest quote is above your target.';
         }
         get('trip-summary').textContent = summary;
-        const priorDays = new Map();
-        for (const q of quotes) {
-            if (latest && q.date < latest.date && !priorDays.has(q.date)) priorDays.set(q.date, q.amount);
-        }
-        const hint = latest && window.flightFareGuidance.evaluate(latest.amount, [...priorDays.values()], trip.target);
+        const hint = latest && window.flightFareGuidance.forQuote(latest, trip.quotes, trip.target);
         get('trip-guidance').textContent = trip.departure < today() ? 'Departure has passed. No Buy/Wait suggestion.' :
             !latest ? 'Log a quote to see Buy/Wait guidance.' :
             !hint ? 'Set a target fare or log comparable quotes on three earlier dates to see Buy/Wait guidance.' :
             `${hint.decision}: the latest logged quote is ${latest.amount <= hint.reference ? 'at or below' : 'above'} ${hint.basis === 'target'
                 ? 'your target' : `the median from ${hint.count} earlier quote dates`} (${fmt(hint.reference)}). Check the live fare before booking. This is not a forecast.`;
+        const shop = get('daily-check-shop');
+        shop.hidden = trip.departure < renderedDay;
+        if (!shop.hidden) shop.href = window.flightPublicBooking.shoppingLink(trip);
+        renderOutcomes(trip, renderedDay, fmt);
         get('quote-history').hidden = !quotes.length;
         get('quote-rows').replaceChildren(...quotes.map(q => {
             const row = document.createElement('tr');
@@ -228,13 +287,28 @@
         select.focus();
     });
     select.addEventListener('change', () => { selection = select.value; quoteForm.reset(); render(); status(''); });
+    get('daily-check-next').addEventListener('click', () => {
+        const next = dailyQueue(today()).due[0];
+        if (next) {
+            select.value = next.id;
+            select.dispatchEvent(new Event('change'));
+            field(quoteForm, 'amount').focus();
+        } else {
+            render();
+        }
+    });
     formAction(quoteForm, () => {
         const trip = active();
         if (!trip) return;
         ask(trip.quotes.length < maxQuotes, 'This trip already has 200 quotes.');
         const date = value(quoteForm, 'date');
-        ask(isoDate(date) && date <= today() && date <= trip.departure, 'Enter a quote date on or before today and departure.');
-        const quote = { id: uid(), date, amount: parseAmount(value(quoteForm, 'amount'), trip.currency), note: value(quoteForm, 'note') };
+        const loggedOn = today();
+        ask(isoDate(date) && date <= loggedOn && date <= trip.departure, 'Enter a quote date on or before today and departure.');
+        const quote = { id: uid(), date, amount: parseAmount(value(quoteForm, 'amount'), trip.currency), note: value(quoteForm, 'note'), loggedOn };
+        if (date === loggedOn && date < trip.departure) {
+            const call = window.flightFareGuidance.forQuote(quote, trip.quotes, trip.target);
+            if (call) quote.call = { basis: call.basis, reference: call.reference };
+        }
         quoteForm.reset();
         update(trip, { quotes: [...trip.quotes, quote] });
         status('Quote logged.');
@@ -312,6 +386,15 @@
         }
     });
 
+    window.addEventListener('focus', () => {
+        if (today() !== renderedDay) {
+            const dateInput = field(quoteForm, 'date');
+            const draftDate = dateInput.value;
+            const preserveDraft = field(quoteForm, 'amount').value || field(quoteForm, 'note').value;
+            render();
+            if (preserveDraft) dateInput.value = draftDate;
+        }
+    });
     const findItinerary = plan => trips.find(trip => identity(trip) === identity(plan));
     window.flightJournal = Object.freeze({
         listTrips: () => trips.slice(),

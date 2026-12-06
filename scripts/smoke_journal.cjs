@@ -6,7 +6,7 @@ const base = process.argv[2] || 'http://127.0.0.1:5005';
 const key = 'flightjournal.trips.v1';
 
 async function run() {
-    const [markup, guidance, script] = await Promise.all(['/', '/fare-guidance.js', '/journal.js'].map(async path => {
+    const [markup, guidance, publicBooking, script] = await Promise.all(['/', '/fare-guidance.js', '/public-booking.js', '/journal.js'].map(async path => {
         const res = await fetch(new URL(path, base));
         assert(res.ok, `${path} was not served`);
         return res.text();
@@ -29,6 +29,7 @@ async function run() {
         };
         w.fetch = () => { throw Error('Journal must not use the network'); };
         w.eval(guidance);
+        w.eval(publicBooking);
         w.eval(script);
         const get = id => w.document.getElementById(id);
         function set(form, values) {
@@ -120,6 +121,28 @@ async function run() {
         assert.match(median.text('trip-guidance'), /three earlier dates/);
         median.submit('quote-form', {date: '2025-10-04', amount: '525'});
         assert.match(median.text('trip-guidance'), /^BUY:.*3 earlier quote dates/);
+        const checkDate = median.get('quote-form').elements.date.max;
+        median.submit('target-form', {target:'450'});
+        median.submit('quote-form', {date:checkDate, amount:'500'});
+        median.get('export-journal').click();
+        const dailyBackup = await median.downloads[0].blob.text();
+        const reimported = open();
+        await reimported.loadBackup(dailyBackup);
+        reimported.submit('target-form', {target:'600'});
+        assert.match(reimported.text('trip-guidance'), /^BUY/);
+        assert.match(reimported.text('outcome-rows'), /WAIT · target CAD\s*450\.00/);
+
+        const legacy = JSON.parse(dailyBackup);
+        for (const quote of legacy.trips[0].quotes) {
+            delete quote.loggedOn;
+            delete quote.call;
+        }
+        const oldVersion = open();
+        await oldVersion.loadBackup(JSON.stringify(legacy));
+        assert.match(oldVersion.text('journal-status'), /Imported 1 trip/);
+        assert.match(oldVersion.text('trip-summary'), /5 quotes/);
+        assert.equal(oldVersion.get('outcome-history').hidden, true);
+        assert.match(oldVersion.text('daily-check-progress'), /0 of 1/);
         const damaged = open('{unreadable-data');
         assert.match(damaged.text('journal-storage-note'), /session-only/);
         damaged.submit('trip-form', first);
