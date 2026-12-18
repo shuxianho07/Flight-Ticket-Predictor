@@ -123,7 +123,7 @@ npm run test:vercel
 ## Reproduce the project methods
 
 - **Model and serving:** The original Toronto–Cancún classifier is trained in
-  Python/scikit-learn, exported as ONNX, and served by the C#/.NET 8 REST API.
+  Python/scikit-learn, exported as ONNX, and served by the C#/.NET 10 REST API.
   Vercel uses the same ONNX artifact with Node.js. The checked-in classifier
   uses illustrative and hand-labeled scenarios, not 200,000 real ticket records.
 - **Evaluation:** `research/evaluate_quarterly_fares.py` is a separate seeded
@@ -139,6 +139,12 @@ python research/evaluate_quarterly_fares.py
 docker build -t flightjournal .
 docker run --rm -p 8080:8080 flightjournal
 ```
+
+To check the .NET 10 production image, run `bash scripts/smoke_container.sh`
+with Docker, Python 3 and curl installed. It builds the image, binds a temporary
+loopback port, checks the site, bundled fares and YYZ–CUN inference, and
+removes the test container on exit. The container smoke workflow uses the
+same command. It does not upload an image or deploy the app.
 
 To refresh the research after new DOT data is released, run the documented
 snapshot refresh and rerun the evaluation. No automatic retraining or

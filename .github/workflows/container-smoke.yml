@@ -1,0 +1,25 @@
+name: FlightJournal container smoke
+on:
+  push:
+    branches: [main, ci/flightjournal-net10-smoke]
+    paths: &container-files
+      - 'FlightApi/**'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'scripts/smoke_container.sh'
+      - 'scripts/smoke_routes.py'
+      - '.github/workflows/container-smoke.yml'
+  pull_request:
+    paths: *container-files
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Build the .NET 10 image and verify HTTP behavior
+        run: bash scripts/smoke_container.sh
